@@ -82,15 +82,18 @@ jobs:
     if: github.event_name == 'release' && github.event.action == 'published'
     permissions:
       contents: write
+      id-token: write
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      with:
+        persist-credentials: false
       
     - name: Setup Node.js
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
       with:
-        node-version: '20.x'
+        node-version: '22.x'
         cache: 'npm'
         
     - name: Install dependencies
@@ -99,17 +102,12 @@ jobs:
     - name: Compile extension
       run: npm run compile
       
-    - name: Install VSCE
-      run: npm install -g @vscode/vsce
-      
     - name: Publish to VS Code Marketplace
-      env:
-        VSCE_PAT: ${{ secrets.VSCE_PAT }}
-      run:       vsce publish
+      run: npx --no-install vsce publish --oidc
       
     - name: Create GitHub Release Asset
       run: |
-        vsce package
+        npx --no-install vsce package
         echo "VSIX_FILE=$(ls *.vsix)" >> $GITHUB_ENV
 
     - name: Upload Release Asset
