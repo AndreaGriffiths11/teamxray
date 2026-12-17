@@ -160,7 +160,7 @@ If adding any other ESM-only package, apply the same pattern and whitelist it in
 
 ## Release
 
-- A published GitHub release runs the `publish` job in [ci-cd.yml](.github/workflows/ci-cd.yml) and attaches the VSIX to the release.
+- Publish a GitHub release with tag `v<package.json version>`. In [ci-cd.yml](.github/workflows/ci-cd.yml), the Ubuntu build uploads the VSIX, the `publish` job sends that file to the Marketplace with OIDC, and `attach-release-asset` uploads the same file to GitHub. Build jobs must not have `id-token: write`.
 - The [Marketplace Trusted Publishing policy](https://marketplace.visualstudio.com/manage) for publisher `AndreaGriffiths` must match owner `AndreaGriffiths11`, repository `teamxray`, and workflow `ci-cd.yml`. Leave Environment blank.
 - The separate manual `marketplace-prep.yml` workflow still requires `VSCE_PAT` for its publish step.
 - **Marketplace:** https://marketplace.visualstudio.com/items?itemName=AndreaGriffiths.teamxray
