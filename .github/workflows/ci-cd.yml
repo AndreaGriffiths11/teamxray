@@ -8,6 +8,9 @@ on:
   release:
     types: [ published ]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     name: Test & Build
@@ -42,17 +45,26 @@ jobs:
     - name: Run test suite
       run: npm test
 
+    - name: Setup Node.js for VSCE
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      with:
+        node-version: '22.x'
+
     - name: Package extension
+      id: package
+      shell: bash
       run: |
-        npm install -g @vscode/vsce
-        vsce package
+        vsix_file="teamxray-$(node -p 'require("./package.json").version').vsix"
+        npx --no-install vsce package --out "$vsix_file"
+        echo "vsix_file=$vsix_file" >> "$GITHUB_OUTPUT"
         
     - name: Upload VSIX artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
       if: matrix.os == 'ubuntu-latest' && matrix.node-version == '20.x'
       with:
         name: extension-vsix
-        path: "*.vsix"
+        path: ${{ steps.package.outputs.vsix_file }}
+        if-no-files-found: error
         retention-days: 30
 
   security:
@@ -81,39 +93,45 @@ jobs:
     needs: [test, security]
     if: github.event_name == 'release' && github.event.action == 'published'
     permissions:
-      contents: write
+      id-token: write
     
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-      
     - name: Setup Node.js
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
       with:
-        node-version: '20.x'
-        cache: 'npm'
-        
-    - name: Install dependencies
-      run: npm ci
-      
-    - name: Compile extension
-      run: npm run compile
-      
+        node-version: '22.x'
+
     - name: Install VSCE
-      run: npm install -g @vscode/vsce
-      
+      run: npm install --global --ignore-scripts --no-audit --no-fund @vscode/vsce@4.1.1
+
+    - name: Download VSIX
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      with:
+        name: extension-vsix
+        path: release
+
     - name: Publish to VS Code Marketplace
       env:
-        VSCE_PAT: ${{ secrets.VSCE_PAT }}
-      run:       vsce publish
-      
-    - name: Create GitHub Release Asset
-      run: |
-        vsce package
-        echo "VSIX_FILE=$(ls *.vsix)" >> $GITHUB_ENV
+        RELEASE_TAG: ${{ github.event.release.tag_name }}
+      run: vsce publish --oidc --packagePath "release/teamxray-${RELEASE_TAG#v}.vsix"
+
+  attach-release-asset:
+    name: Attach VSIX to GitHub Release
+    runs-on: ubuntu-latest
+    needs: publish
+    permissions:
+      contents: write
+
+    steps:
+    - name: Download VSIX
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      with:
+        name: extension-vsix
+        path: release
 
     - name: Upload Release Asset
       env:
         GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
         RELEASE_TAG: ${{ github.event.release.tag_name }}
-      run: gh release upload "$RELEASE_TAG" "$VSIX_FILE" --clobber
+      run: gh release upload --clobber -- "$RELEASE_TAG" "release/teamxray-${RELEASE_TAG#v}.vsix"
