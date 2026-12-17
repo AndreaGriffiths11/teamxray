@@ -7,13 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [2.2.0] - 2026-10-28
+## [2.2.0] - 2026-12-17
+
+### 🔒 Security
+- Updated Axios to 1.22.0, which resolves `follow-redirects` 1.16.3, and updated the bundled Copilot SDK's `zod` to 4.6.7.
+- Cleared the remaining Dependabot alerts in development dependencies, including `vite` (8.4.4), `cross-spawn` (7.1.2), `glob`, `minimatch`, `terser`, `qs`, `serialize-javascript`, `fast-uri`, `@azure/msal-node`, and `@vitest/mocker` (4.1.12).
 
 ### 🔧 Infrastructure
 - Added a manually triggered Cache audit workflow that reports GitHub Actions cache usage in the job summary. It can optionally send the audit evidence to Copilot for read-only recommendations when the `COPILOT_GITHUB_TOKEN` secret is configured.
+- Made the PR secret scan a blocking check with realistic token patterns.
 
 ### Dependencies
 - Updated development dependency `source-map-js` to 1.2.2.
+- Updated Mocha to 12, `@vscode/test-cli` to 0.0.16, and `autoevals` to 0.6.2.
 
 ## [2.1.4] - 2026-10-05
 
